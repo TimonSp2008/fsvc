@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=FSVC
+Exec=fsvc %U
+Terminal=false
+Type=Application
+Icon=${SNAP}/meta/gui/icon.png
+StartupWMClass=FSVC
+Comment=Show song lyrics and more for free!
+Categories=AudioVideo;
