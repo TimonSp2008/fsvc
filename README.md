@@ -15,8 +15,5 @@
 <p align='center'>
   <a href="https://github.com/ChurchApps/fsvc/releases"><img alt="Download" src="https://img.shields.io/github/downloads/ChurchApps/FSVC/total?style=for-the-badge" /></a>
   &nbsp;
-  <a href="https://github.com/ChurchApps/fsvc/blob/main/LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-GPL-blue.svg?style=for-the-badge" /></a>
-  &nbsp;
-  <a href="https://github.com/ChurchApps/FSVC/"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/ChurchApps/FSVC?style=for-the-badge" /></a>
 </p>
 <br />
