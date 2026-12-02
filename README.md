@@ -13,7 +13,7 @@
 </p>
 
 <p align='center'>
-  <a href="https://github.com/ChurchApps/fsvc/releases"><img alt="Download" src="https://img.shields.io/github/downloads/ChurchApps/FSVC/total?style=for-the-badge" /></a>
+  <a href="https://github.com/TimonSp2008/fsvc/releases/tag/v1.6.8-beta.7"><img alt="Download" src="https://img.shields.io/github/downloads/ChurchApps/FSVC/total?style=for-the-badge" /></a>
   &nbsp;
 </p>
 <br />
