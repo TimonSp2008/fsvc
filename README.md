@@ -1,6 +1,6 @@
 <p align='center'>
  <a href='https://fsvc.app/'>
-  <img src='https://github.com/ChurchApps/FSVC/assets/17619496/02ac9807-1f47-47fc-b895-b35f857c2b57' width=150 />
+  <img src='https://github.com/TimonSp2008/FSVC/assets/17619496/02ac9807-1f47-47fc-b895-b35f857c2b57' width=150 />
  </a>
 </p>
 
