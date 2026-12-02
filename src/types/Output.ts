@@ -30,6 +30,12 @@ export interface Output {
     webrtcData?: { url?: string; token?: string; streaming?: boolean; startedAt?: number; fps?: string | number; bitrate?: string | number }
     rtmp?: boolean
     rtmpData?: RtmpData
+    /** renders the content of `lumaKeySource` as a monochrome key/mask signal instead of the presentation */
+    lumaKey?: boolean
+    /** output id whose presentation content this luma key output masks */
+    lumaKeySource?: string
+    /** keep element transparency as grayscale instead of a strictly binary mask */
+    lumaKeyGrayscale?: boolean
     forcedResolution?: Resolution
     invisible?: boolean
     taskbar?: boolean

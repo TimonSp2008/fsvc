@@ -18,7 +18,11 @@
     export let outputId = ""
     export let style = ""
 
-    $: sceneStyleId = $outputs[outputId]?.out?.scene?.style
+    // a luma key output previews the mask of the output it follows
+    $: lumaKeySourceId = $outputs[outputId]?.lumaKey ? $outputs[outputId]?.lumaKeySource || "" : ""
+    $: lumaOutOverride = lumaKeySourceId ? $outputs[lumaKeySourceId]?.out || null : null
+
+    $: sceneStyleId = lumaKeySourceId ? $outputs[lumaKeySourceId]?.out?.scene?.style : $outputs[outputId]?.out?.scene?.style
 
     $: resolution = getResolution(null, [$outputs, $styles], false, outputId, sceneStyleId)
     let width = 0
@@ -72,7 +76,7 @@
     })
 
     // mounted by hand so removal does not wait on out-transitions inside an if-block
-    function mirrorOutput(node: HTMLElement, props: { outputId: string; style: string; preview: boolean }) {
+    function mirrorOutput(node: HTMLElement, props: { outputId: string; style: string; preview: boolean; outOverride?: any; lumaGrayscale?: boolean | null }) {
         const mirror = new Output({ target: node, props: { ...props, mirror: true } })
         return {
             update: (next: typeof props) => mirror.$set(next),
@@ -90,7 +94,7 @@
             <canvas class="capturePreview" class:hidden={!hadFrame} bind:this={previewCanvas} />
         {/if}
         {#if !captured || !hadFrame}
-            <div class="mirror" use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions }} />
+            <div class="mirror" use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions, outOverride: lumaOutOverride, lumaGrayscale: $outputs[outputId]?.lumaKeyGrayscale }} />
         {/if}
     {/if}
 

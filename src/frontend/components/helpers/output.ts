@@ -357,6 +357,9 @@ function saveActiveScenes(a: any) {
 
 // setup video manager (and audio analyser)
 function checkAudio(type: string, data: any, allOutputIds: string[], outs: string[]) {
+    // videos must play in the luma key masks of these outputs as well
+    allOutputIds = withLumaKeyOutputs(allOutputIds)
+
     if (type === "background") {
         if (data) {
             const newPath = data.path || data.id || ""
@@ -623,8 +626,10 @@ export function clearOverlayTimer(outputId: string, overlayId: string) {
 
 export function getAllOutputs() {
     if (!Object.keys(get(outputs)).length) return [{ ...clone(defaultOutput), id: "default" }]
+    // a luma key output is a mask of another output, never a presentation target of its own
+    const outputsList = keysToID(get(outputs)).filter((a) => !a.lumaKey)
     // sort by normal first A-Z, then stage A-Z
-    return sortObject(sortByName(keysToID(get(outputs))), "stageOutput")
+    return sortObject(sortByName(outputsList), "stageOutput")
     // return sortByName(keysToID(get(outputs)))
 }
 export function getAllEnabledOutputs() {
@@ -1198,6 +1203,109 @@ export async function checkFFmpeg(): Promise<boolean> {
     }
 
     return false
+}
+
+/// LUMA KEY OUTPUT
+
+// a monochrome mask of another output, for the key input of an external video mixer
+export function getLumaKeyOutput(currentOutputs: Outputs = get(outputs)): (Output & { id: string }) | null {
+    const entry = Object.entries(currentOutputs || {}).find(([_, out]) => !!out?.lumaKey)
+    return entry ? ({ ...entry[1], id: entry[0] } as Output & { id: string }) : null
+}
+
+// the media targets plus the luma key outputs masking any of them, so videos play in the mask too
+export function withLumaKeyOutputs(outputIds: string[], currentOutputs: Outputs = get(outputs)): string[] {
+    if (!outputIds?.length) return outputIds || []
+
+    const lumaIds = Object.entries(currentOutputs || {})
+        .filter(([_, out]) => !!out?.lumaKey && out.enabled !== false && outputIds.includes(out.lumaKeySource || ""))
+        .map(([id]) => id)
+
+    return removeDuplicates([...outputIds, ...lumaIds])
+}
+
+// first enabled presentation output, used when no source is selected yet
+export function getPreferredLumaKeySource(currentOutputs: Outputs = get(outputs)): string {
+    const normalOutputs = keysToID(currentOutputs || {}).filter((a) => !a.lumaKey && !a.stageOutput && a.enabled)
+    return normalOutputs.find((a) => a.active)?.id || normalOutputs[0]?.id || ""
+}
+
+// the presentation output a luma key output masks
+export function getLumaKeySourceId(lumaOutput: Output | null | undefined, currentOutputs: Outputs = get(outputs)): string {
+    if (!lumaOutput?.lumaKey) return ""
+
+    const source = lumaOutput.lumaKeySource ? currentOutputs?.[lumaOutput.lumaKeySource] : null
+    if (source && !source.lumaKey && !source.stageOutput) return lumaOutput.lumaKeySource || ""
+
+    return getPreferredLumaKeySource(currentOutputs)
+}
+
+function createLumaKeyOutput(sourceId = "") {
+    const currentOutputs = get(outputs)
+    const resolvedSourceId = currentOutputs[sourceId] ? sourceId : getPreferredLumaKeySource(currentOutputs)
+    const source = currentOutputs[resolvedSourceId]
+    if (!source) return ""
+
+    const id = uid()
+    outputs.update((a) => {
+        a[id] = {
+            enabled: true,
+            active: false,
+            lumaKey: true,
+            lumaKeySource: resolvedSourceId,
+            lumaKeyGrayscale: true,
+            name: "Luma Key",
+            color: "#ffffff",
+            // same geometry as the fill output, moved to its own display by the user
+            bounds: clone(source.bounds || defaultOutput.bounds),
+            style: source.style || "",
+            cropping: source.cropping ? clone(source.cropping) : undefined,
+            screen: null,
+            alwaysOnTop: false
+        }
+
+        send(OUTPUT, ["CREATE"], { ...a[id], id })
+        return a
+    })
+
+    return id
+}
+
+export function setLumaKeyEnabled(enabled: boolean, sourceId = "") {
+    const existing = getLumaKeyOutput()
+    if (!existing) {
+        if (enabled) createLumaKeyOutput(sourceId)
+        return
+    }
+
+    if (!enabled) {
+        outputs.update((a) => {
+            if (a[existing.id]) a[existing.id].enabled = false
+            return a
+        })
+        send(OUTPUT, ["REMOVE"], { id: existing.id })
+        return
+    }
+
+    outputs.update((a) => {
+        if (a[existing.id]) a[existing.id].enabled = true
+        return a
+    })
+    const out = get(outputs)[existing.id]
+    if (out) send(OUTPUT, ["CREATE"], { id: existing.id, ...out })
+}
+
+export function updateLumaKeyOutput(key: "lumaKeySource" | "lumaKeyGrayscale", value: any) {
+    const lumaOutput = getLumaKeyOutput()
+    if (!lumaOutput) return
+
+    outputs.update((a) => {
+        if (!a[lumaOutput.id]) return a
+        a[lumaOutput.id][key] = value
+        // keep the mask on the same style/resolution as its fill output
+        if (key === "lumaKeySource") a[lumaOutput.id].style = a[value]?.style || ""
+        return a
+    })
 }
 
 // WIP history

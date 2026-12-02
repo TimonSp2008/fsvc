@@ -35,10 +35,20 @@
     export let preview = false
     export let styleIdOverride = ""
     export let outOverride: OutData | null = null
+    // force the luma key mask (set on the luma output window, and for its preview)
+    export let lumaKey = false
+    export let lumaGrayscale: boolean | null = null
 
     $: currentOutput = $outputs[outputId] || $allOutputs[outputId] || {}
 
-    $: styleId = styleIdOverride || sceneStyleId || currentOutput?.style
+    // a luma key output draws the content of its fill output as a white/black mask
+    $: isLumaKey = lumaKey || !!currentOutput?.lumaKey
+    $: lumaGrayscaleEnabled = lumaGrayscale === null ? currentOutput?.lumaKeyGrayscale !== false : lumaGrayscale
+    // the mask renderer follows the live data of the output it masks, frame by frame
+    $: lumaSourceOutput = isLumaKey ? $allOutputs[currentOutput?.lumaKeySource || ""] || null : null
+    $: contentOutput = lumaSourceOutput || currentOutput
+
+    $: styleId = styleIdOverride || sceneStyleId || contentOutput?.style
 
     // output styling
     $: currentStyling = getCurrentStyle($styles, styleId)
@@ -83,10 +93,10 @@
     }
     let cachedOutStr = ""
     $: {
-        const newOutStr = JSON.stringify(outOverride || currentOutput?.out || {})
+        const newOutStr = JSON.stringify(outOverride || contentOutput?.out || {})
         if (newOutStr !== cachedOutStr) {
             cachedOutStr = newOutStr
-            out = clone(outOverride || currentOutput?.out || {})
+            out = clone(outOverride || contentOutput?.out || {})
         }
     }
 
@@ -218,7 +228,7 @@
 
     // slide styling
     // currentSlide?.settings?.resolution
-    $: resolution = getResolution(null, { currentOutput, currentStyle }, false, outputId, styleId)
+    $: resolution = getResolution(null, { contentOutput, currentStyle }, false, outputId, styleId)
     $: transitions = getOutputTransitions(slideData, currentStyle.transition, $transitionData, mirror && !preview)
     $: slideFilter = getSlideFilter(slideData)
 
@@ -327,13 +337,14 @@
         }
     }
 
-    $: cropping = currentOutput?.cropping || currentStyle?.cropping
+    $: cropping = contentOutput?.cropping || currentStyle?.cropping
 
     // values
     // a composited layer is drawn under the captured page, so it goes transparent; a mirror never does
     $: opaqueBackground = styleTemplate?.settings?.backgroundColor || currentSlide?.settings?.color || currentStyle?.background || slide?.settings?.backgroundColor || "black"
     $: layerUnder = !mirror && !!($compositedOutputs[outputId] || $mediaLayered[outputId])
-    $: backgroundColor = currentOutput?.transparent || layerUnder ? "transparent" : opaqueBackground
+    // the mask must not include the slide background color, only what is drawn on top of it
+    $: backgroundColor = isLumaKey || currentOutput?.transparent || layerUnder ? "transparent" : opaqueBackground
     // the backdrop switches unfaded, so it never covers the video
     let layerSwitching = false
     let lastLayerUnder = false
@@ -405,7 +416,9 @@
     }
 </script>
 
-<Zoomed id={outputId} background={backgroundColor} checkered={(preview || mirror) && backgroundColor === "transparent"} backgroundDuration={layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {drawZoom} {cropping} bind:ratio>
+<div class="lumaFrame" class:lumaKey={isLumaKey} class:binary={isLumaKey && !lumaGrayscaleEnabled}>
+    <div class="lumaLayer">
+        <Zoomed id={outputId} background={backgroundColor} checkered={!isLumaKey && (preview || mirror) && backgroundColor === "transparent"} backgroundDuration={layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {drawZoom} {cropping} bind:ratio>
     <!-- always show style background (behind other backgrounds) -->
     {#if styleBackground && actualSlide?.type !== "pdf"}
         <Background data={styleBackgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} mirror />
@@ -482,9 +495,39 @@
     {#if !mirror && !preview}
         <RepaintTick {outputId} />
     {/if}
-</Zoomed>
+        </Zoomed>
+    </div>
+</div>
 
 <style>
+    /* luma key mask: the rendered presentation converted to a monochrome key signal */
+    .lumaFrame,
+    .lumaLayer {
+        display: contents;
+    }
+
+    .lumaFrame.lumaKey {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #000000;
+    }
+
+    .lumaFrame.lumaKey .lumaLayer {
+        display: block;
+        width: 100%;
+        height: 100%;
+        /* drop all colors, keep element alpha: opaque content becomes white, transparent areas stay black */
+        filter: brightness(0) invert(1);
+    }
+
+    /* binary mask: every pixel with any coverage is pushed to pure white, fully transparent stays black */
+    .lumaFrame.lumaKey.binary {
+        filter: brightness(10000%);
+    }
+
     .attributionString {
         position: absolute;
         bottom: 15px;

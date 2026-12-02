@@ -39,6 +39,8 @@ export class RenderGroups {
             resolution: output.forcedResolution || null,
             aspect: w && h ? Math.round((w / h) * 1000) : null,
             transparent: !!output.transparent,
+            // a luma key page draws a mask, never the same pixels as its fill output
+            luma: !!output.lumaKey,
             cropping: output.cropping || null,
             blending: output.blending || null
         })

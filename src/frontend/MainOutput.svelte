@@ -7,7 +7,7 @@
     import Output from "./components/output/Output.svelte"
     import { getStyleResolution } from "./components/slide/getStyleResolution"
     import StageLayout from "./components/stage/StageLayout.svelte"
-    import { currentWindow, livePrepare, outputs, presenting, special, styles } from "./stores"
+    import { allOutputs, currentWindow, livePrepare, outputs, presenting, special, styles } from "./stores"
     import { onStreamFrame } from "./utils/streamPort"
     import { StreamCanvasRenderer } from "./components/drawer/live/streamCanvas"
     import { hideDisplay } from "./utils/common"
@@ -15,7 +15,9 @@
 
     $: outputId = Object.keys($outputs)[0]
 
-    $: sceneStyleId = $outputs[outputId]?.out?.scene?.style
+    // a luma key window follows the scene of the output it masks
+    $: lumaKeySourceId = $outputs[outputId]?.lumaKey ? $outputs[outputId]?.lumaKeySource || "" : ""
+    $: sceneStyleId = (lumaKeySourceId ? $allOutputs[lumaKeySourceId] : $outputs[outputId])?.out?.scene?.style
 
     // get output resolution
     let width = 0

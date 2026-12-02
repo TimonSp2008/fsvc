@@ -11,6 +11,7 @@
     import Files from "./tabs/Files.svelte"
     import FilesButtons from "./tabs/FilesButtons.svelte"
     import General from "./tabs/General.svelte"
+    import LumaKey from "./tabs/LumaKey.svelte"
     import Other from "./tabs/Other.svelte"
     import OtherButtons from "./tabs/OtherButtons.svelte"
     import Outputs from "./tabs/Outputs.svelte"
@@ -81,6 +82,7 @@
                 <OutputsGeneral />
             {:else}
                 <Outputs />
+                <LumaKey />
             {/if}
         {:else if tabId === "styles"}
             <Styles />
